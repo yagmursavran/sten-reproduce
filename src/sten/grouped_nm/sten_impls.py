@@ -50,7 +50,7 @@ def sparse_dense_mul_dispatch(
     DN = dense.shape[0 if trans_b else 1]
 
     # Set transposed B value based on contiguity (if b.T is contiguous, trans_b=True)
-    trans_b = not dense.is_contiguous()
+    trans_b = trans_b and dense.is_contiguous()
 
     kernel = nm_strides["kernel"]
 
