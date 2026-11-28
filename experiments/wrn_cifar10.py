@@ -58,8 +58,7 @@ class BasicBlock(nn.Module):
         if self.dropout > 0:
             y = F.dropout(y, p=self.dropout, training=self.training)
         y = self.conv2(y)
-        return y + (x if self.shortcut is None else self.shortcut(o))
-
+        return y + (x if self.shortcut is None else self.shortcut(x)) 
 
 class WideResNet(nn.Module):
     def __init__(self, depth=16, width=8, num_classes=10, dropout=0.0):

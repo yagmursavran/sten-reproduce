@@ -147,3 +147,85 @@ Hardware in the paper: AMD EPYC 7742 (64 cores, AVX2), Intel Xeon Gold 6130 (16 
 - New finding: STen's n:m:g linear is registered only for (Tensor, GroupedNMTensor, Tensor). A Linear
   without bias silently falls back to dense PyTorch (no speedup, no visible warning). The benchmark uses a
   zero bias for this reason; max|err| > 0 (transpose bug) confirms the n:m:g kernel ran
+
+## 26 Nov - Table 4, Dense Baseline Implementation and Training
+
+### 1. Model Implementation
+
+The Wide ResNet architecture was implemented for the CIFAR-10 experiments required by Table 4.
+
+The selected architecture is **WRN-16-8**, with a depth of 16 and a width factor of 8.
+
+During code inspection, an issue was identified in the residual shortcut connection inside the `BasicBlock` implementation. The shortcut projection was corrected to receive the original block input tensor `x` instead of the intermediate variable `o`.
+
+Corrected implementation:
+
+```python
+return y + (x if self.shortcut is None else self.shortcut(x))
+```
+
+This ensures that the shortcut connection uses the intended input tensor when calculating the residual output.
+
+### 2. Dense Baseline Training
+
+Before applying the pruning methods, the dense WRN model was trained to establish a baseline for the subsequent comparisons.
+
+**Training configuration:**
+
+| Parameter | Value |
+|---|---|
+| Dataset | CIFAR-10 |
+| Architecture | WRN-16-8 |
+| Depth | 16 |
+| Width factor | 8 |
+| Epochs | 200 |
+| Batch size | 16 |
+| Data loader workers | 2 |
+| Sparsity | 0% |
+| GPU | NVIDIA GeForce RTX 3050 Laptop GPU (6 GB VRAM) |
+
+Training command:
+
+```bash
+python experiments/wrn_cifar10.py dense \
+  --epochs 200 --width 8 --batch 16 --workers 2 \
+  --out results/wrn/dense
+```
+
+**Training result:**
+
+- Final test accuracy: **93.90%**
+- Final sparsity: **0.0%**
+
+The dense baseline accuracy reported in the paper is 95.02%. Our reproduced result is 1.12 percentage points lower.
+
+The difference should be considered in the context of the experimental hardware and training configurations. The reproduction was performed on an NVIDIA RTX 3050 Laptop GPU with 6 GB VRAM and a batch size of 16, whereas the paper reports using four V100 GPUs and a batch size of 512.
+
+### 3. Saved Experiment Outputs
+
+The dense experiment outputs were saved under:
+
+```text
+results/wrn/dense/
+├── log.csv
+├── model.pt
+└── state.json
+```
+
+- `log.csv`: Training and evaluation metrics recorded during training.
+- `model.pt`: Saved dense model checkpoint.
+- `state.json`: Experiment configuration and training state.
+
+The saved dense checkpoint will serve as the starting point for the remaining pruning experiments.
+
+### 4. Remaining Table 4 Experiments
+
+Three pruning methods remain to be implemented and evaluated:
+
+1. **One-shot magnitude pruning:** Apply magnitude-based pruning in a single step.
+2. **Iterative magnitude pruning:** Gradually increase sparsity through multiple pruning and fine-tuning stages.
+3. **Layer-wise magnitude pruning:** Apply magnitude-based pruning separately to individual layers.
+
+Each method will be evaluated using the completed dense checkpoint as its initial model. Their final test accuracies and sparsity levels will be compared with the corresponding results reported in Table 4.
+
+These three experiments have not yet been completed.

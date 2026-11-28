@@ -4,3 +4,8 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 .compile_cache/
+.venv/
+results/wrn/memory_test/
+results/wrn/oneshot_smoke/
+results/wrn/smoke_test/
+results/wrn/smoke_test/
