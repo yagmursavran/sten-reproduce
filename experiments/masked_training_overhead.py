@@ -21,8 +21,9 @@ in the paper; default 128 so that BERT-base training fits a 6 GB GPU.
 Usage (GPU):
   python experiments/masked_training_overhead.py --out results/fig14_masked_training.csv
 If the GPU runs out of memory, lower --seq (e.g. 64) or --batch, and write the change in the notes.
-The new-3:6:8 configuration is slow: the n:m:g conversion in the repository runs on the CPU
-(the paper mentions an optimized GPU conversion that is not available), roughly 1-2 min per step.
+n:m:g masks are computed with STen's own conversion. By default it runs on the CPU (g++); with
+--nmg-on-gpu STen's CUDA version is used, which needs nvcc (the CUDA compiler) installed. On our
+machine the CPU version made new-3:6:8 take ~230 s per step.
 Smoke test (CPU, tiny model, no download):
   python experiments/masked_training_overhead.py --tiny --device cpu --steps 2 --warmup 1 --out /tmp/fig14_test.csv
 """
@@ -63,6 +64,7 @@ class MaskSparsifier:
 
 
 SPARSIFICATION_TIME = [0.0]          # seconds spent computing masks (summed by the timer below)
+NMG_ON_GPU = [False]                 # set from --nmg-on-gpu
 
 
 def sync(device):
@@ -80,7 +82,9 @@ def compute_mask(sp, w):
         t = sten.PerfectNMTensor.from_dense(w, sp.n, sp.m, sparse_dim=w.ndim - 2)
         return t.to_dense() != 0
     if sp.kind == "nmg":
-        t = sten.GroupedNMTensor.from_dense(w.detach().cpu(), sp.n, sp.m, sparse_dim=w.ndim - 2,
+        # STen has a CPU (g++) and a CUDA (nvcc) version of this conversion; --nmg-on-gpu picks CUDA
+        src = w.detach() if NMG_ON_GPU[0] else w.detach().cpu()
+        t = sten.GroupedNMTensor.from_dense(src, sp.n, sp.m, sparse_dim=w.ndim - 2,
                                             group_size=sp.g, group_dim=w.ndim - 1)
         return (t.to_dense() != 0).to(w.device)
     raise ValueError(sp.kind)
@@ -173,10 +177,13 @@ def main():
     p.add_argument("--warmup", type=int, default=3)
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     p.add_argument("--configs", default="dense,fixed-50%,fixed-3:6,fixed-3:6:8,new-50%,new-3:6,new-3:6:8")
+    p.add_argument("--nmg-on-gpu", action="store_true",
+                   help="use STen's CUDA n:m:g conversion (needs nvcc, the CUDA compiler) instead of the CPU one")
     p.add_argument("--out", default="results/fig14_masked_training.csv")
     args = p.parse_args()
 
     device = torch.device(args.device)
+    NMG_ON_GPU[0] = args.nmg_on_gpu and device.type == "cuda"
     torch.manual_seed(0)
     if args.tiny:
         base = BertForMaskedLM(BertConfig(num_hidden_layers=2, hidden_size=96, num_attention_heads=4,
@@ -189,7 +196,8 @@ def main():
     batch = dict(input_ids=ids, labels=ids.clone())
     gpu = torch.cuda.get_device_name(0) if device.type == "cuda" else "cpu"
     print(f"torch {torch.__version__} | device {gpu} | model {'tiny' if args.tiny else args.model} | "
-          f"batch {args.batch} x seq {args.seq} | {args.steps} steps after {args.warmup} warm-up", flush=True)
+          f"batch {args.batch} x seq {args.seq} | {args.steps} steps after {args.warmup} warm-up | "
+          f"n:m:g conversion on {'GPU' if NMG_ON_GPU[0] else 'CPU'}", flush=True)
 
     specs = {"50%": dict(kind="unstructured"), "3:6": dict(kind="nm"), "3:6:8": dict(kind="nmg")}
     rows, dense_time = [], None

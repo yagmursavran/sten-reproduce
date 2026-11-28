@@ -1,5 +1,5 @@
-usage: masked_training_overhead.py [-h] [--model MODEL] [--tiny]
-                                   [--batch BATCH] [--seq SEQ] [--steps STEPS]
-                                   [--warmup WARMUP] [--device DEVICE]
-                                   [--configs CONFIGS] [--out OUT]
-masked_training_overhead.py: error: unrecognized arguments: --nmg-on-gpu
+Some weights of the model checkpoint at bert-base-uncased were not used when initializing BertForMaskedLM: ['bert.pooler.dense.bias', 'bert.pooler.dense.weight', 'cls.seq_relationship.bias', 'cls.seq_relationship.weight']
+- This IS expected if you are initializing BertForMaskedLM from the checkpoint of a model trained on another task or with another architecture (e.g. initializing a BertForSequenceClassification model from a BertForPreTraining model).
+- This IS NOT expected if you are initializing BertForMaskedLM from the checkpoint of a model that you expect to be exactly identical (initializing a BertForSequenceClassification model from a BertForSequenceClassification model).
+torch 2.4.1+cu121 | device NVIDIA GeForce RTX 4050 Laptop GPU | model bert-base-uncased | batch 16 x seq 128 | 10 steps after 3 warm-up | n:m:g conversion on GPU
+       dense  step   0.290 s  [pytorch 0.290 | sten 0.000 | sparsification 0.000]   1.00x dense  sparsity 0.0%  gpu mem 3.14 GiB
