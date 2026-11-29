@@ -1,0 +1,57 @@
+device cuda | WRN-16-8 | 11.0 M params | 17 prunable weights | mode layerwise
+Using downloaded and verified file: /kaggle/working/cifar10/cifar-10-python.tar.gz
+Extracting /kaggle/working/cifar10/cifar-10-python.tar.gz to /kaggle/working/cifar10
+Files already downloaded and verified
+dense checkpoint test acc: 93.90%
+[layerwise] stage 1 epoch   1 | loss 0.1920 | test acc 90.19% | 31 ms/batch | sparsity 0.0%
+[layerwise] stage 1 epoch   2 | loss 0.0710 | test acc 93.74% | 31 ms/batch | sparsity 0.0%
+[layerwise] stage 1 epoch   3 | loss 0.0424 | test acc 94.22% | 31 ms/batch | sparsity 0.0%
+[layerwise] stage 2 epoch   1 | loss 0.1615 | test acc 90.49% | 33 ms/batch | sparsity 0.1%
+[layerwise] stage 2 epoch   2 | loss 0.0665 | test acc 94.05% | 33 ms/batch | sparsity 0.1%
+[layerwise] stage 2 epoch   3 | loss 0.0425 | test acc 94.10% | 33 ms/batch | sparsity 0.1%
+[layerwise] stage 3 epoch   1 | loss 0.1420 | test acc 90.61% | 35 ms/batch | sparsity 0.8%
+[layerwise] stage 3 epoch   2 | loss 0.0642 | test acc 94.17% | 35 ms/batch | sparsity 0.8%
+[layerwise] stage 3 epoch   3 | loss 0.0382 | test acc 94.28% | 35 ms/batch | sparsity 0.8%
+[layerwise] stage 4 epoch   1 | loss 0.1317 | test acc 91.83% | 36 ms/batch | sparsity 0.8%
+[layerwise] stage 4 epoch   2 | loss 0.0590 | test acc 93.99% | 36 ms/batch | sparsity 0.8%
+[layerwise] stage 4 epoch   3 | loss 0.0365 | test acc 94.51% | 36 ms/batch | sparsity 0.8%
+[layerwise] stage 5 epoch   1 | loss 0.1254 | test acc 92.11% | 39 ms/batch | sparsity 1.4%
+[layerwise] stage 5 epoch   2 | loss 0.0550 | test acc 94.25% | 38 ms/batch | sparsity 1.4%
+[layerwise] stage 5 epoch   3 | loss 0.0365 | test acc 94.44% | 38 ms/batch | sparsity 1.4%
+[layerwise] stage 6 epoch   1 | loss 0.1160 | test acc 91.09% | 40 ms/batch | sparsity 2.1%
+[layerwise] stage 6 epoch   2 | loss 0.0562 | test acc 94.10% | 40 ms/batch | sparsity 2.1%
+[layerwise] stage 6 epoch   3 | loss 0.0342 | test acc 94.33% | 40 ms/batch | sparsity 2.1%
+[layerwise] stage 7 epoch   1 | loss 0.1174 | test acc 91.45% | 42 ms/batch | sparsity 3.5%
+[layerwise] stage 7 epoch   2 | loss 0.0543 | test acc 93.81% | 43 ms/batch | sparsity 3.5%
+[layerwise] stage 7 epoch   3 | loss 0.0333 | test acc 94.25% | 43 ms/batch | sparsity 3.5%
+[layerwise] stage 8 epoch   1 | loss 0.1056 | test acc 91.52% | 46 ms/batch | sparsity 6.2%
+[layerwise] stage 8 epoch   2 | loss 0.0499 | test acc 93.79% | 46 ms/batch | sparsity 6.2%
+[layerwise] stage 8 epoch   3 | loss 0.0308 | test acc 94.13% | 46 ms/batch | sparsity 6.2%
+[layerwise] stage 9 epoch   1 | loss 0.1087 | test acc 91.50% | 47 ms/batch | sparsity 6.3%
+[layerwise] stage 9 epoch   2 | loss 0.0505 | test acc 94.05% | 48 ms/batch | sparsity 6.3%
+[layerwise] stage 9 epoch   3 | loss 0.0309 | test acc 94.06% | 48 ms/batch | sparsity 6.3%
+[layerwise] stage 10 epoch   1 | loss 0.1037 | test acc 91.63% | 51 ms/batch | sparsity 9.0%
+[layerwise] stage 10 epoch   2 | loss 0.0487 | test acc 94.20% | 51 ms/batch | sparsity 9.0%
+[layerwise] stage 10 epoch   3 | loss 0.0282 | test acc 94.35% | 51 ms/batch | sparsity 9.0%
+[layerwise] stage 11 epoch   1 | loss 0.1004 | test acc 92.06% | 55 ms/batch | sparsity 11.7%
+[layerwise] stage 11 epoch   2 | loss 0.0463 | test acc 94.17% | 55 ms/batch | sparsity 11.7%
+[layerwise] stage 11 epoch   3 | loss 0.0294 | test acc 94.39% | 55 ms/batch | sparsity 11.7%
+[layerwise] stage 12 epoch   1 | loss 0.0977 | test acc 91.78% | 62 ms/batch | sparsity 17.1%
+[layerwise] stage 12 epoch   2 | loss 0.0431 | test acc 94.24% | 62 ms/batch | sparsity 17.1%
+[layerwise] stage 12 epoch   3 | loss 0.0274 | test acc 94.29% | 61 ms/batch | sparsity 17.1%
+[layerwise] stage 13 epoch   1 | loss 0.0936 | test acc 92.07% | 74 ms/batch | sparsity 27.8%
+[layerwise] stage 13 epoch   2 | loss 0.0436 | test acc 94.37% | 73 ms/batch | sparsity 27.8%
+[layerwise] stage 13 epoch   3 | loss 0.0280 | test acc 94.44% | 74 ms/batch | sparsity 27.8%
+[layerwise] stage 14 epoch   1 | loss 0.0953 | test acc 91.92% | 75 ms/batch | sparsity 28.4%
+[layerwise] stage 14 epoch   2 | loss 0.0451 | test acc 94.33% | 75 ms/batch | sparsity 28.4%
+[layerwise] stage 14 epoch   3 | loss 0.0268 | test acc 94.33% | 75 ms/batch | sparsity 28.4%
+[layerwise] stage 15 epoch   1 | loss 0.0964 | test acc 91.99% | 88 ms/batch | sparsity 39.2%
+[layerwise] stage 15 epoch   2 | loss 0.0425 | test acc 94.14% | 88 ms/batch | sparsity 39.2%
+[layerwise] stage 15 epoch   3 | loss 0.0266 | test acc 94.39% | 88 ms/batch | sparsity 39.2%
+[layerwise] stage 16 epoch   1 | loss 0.0925 | test acc 90.88% | 100 ms/batch | sparsity 50.0%
+[layerwise] stage 16 epoch   2 | loss 0.0434 | test acc 94.20% | 100 ms/batch | sparsity 50.0%
+[layerwise] stage 16 epoch   3 | loss 0.0268 | test acc 94.29% | 100 ms/batch | sparsity 50.0%
+[layerwise] stage 17 epoch   1 | loss 0.0905 | test acc 91.03% | 103 ms/batch | sparsity 50.0%
+[layerwise] stage 17 epoch   2 | loss 0.0425 | test acc 94.39% | 103 ms/batch | sparsity 50.0%
+[layerwise] stage 17 epoch   3 | loss 0.0265 | test acc 94.55% | 103 ms/batch | sparsity 50.0%
+done. final test acc 94.55% | sparsity 50.0% | model: /kaggle/working/wrn/layerwise_short/model.pt

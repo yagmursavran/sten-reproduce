@@ -1,0 +1,56 @@
+device cuda | WRN-16-8 | 11.0 M params | 17 prunable weights | mode iterative
+Using downloaded and verified file: /kaggle/working/cifar10/cifar-10-python.tar.gz
+Extracting /kaggle/working/cifar10/cifar-10-python.tar.gz to /kaggle/working/cifar10
+Files already downloaded and verified
+dense checkpoint test acc: 93.90%
+[iterative] stage 1 epoch   1 | loss 0.7576 | test acc 77.19% | 103 ms/batch | sparsity 10.0%
+[iterative] stage 1 epoch   2 | loss 0.4521 | test acc 85.46% | 103 ms/batch | sparsity 10.0%
+[iterative] stage 1 epoch   3 | loss 0.4017 | test acc 86.02% | 103 ms/batch | sparsity 10.0%
+[iterative] stage 1 epoch   4 | loss 0.2133 | test acc 92.10% | 103 ms/batch | sparsity 10.0%
+[iterative] stage 1 epoch   5 | loss 0.1629 | test acc 92.65% | 103 ms/batch | sparsity 10.0%
+[iterative] stage 1 epoch   6 | loss 0.1436 | test acc 92.34% | 103 ms/batch | sparsity 10.0%
+[iterative] stage 1 epoch   7 | loss 0.1017 | test acc 93.44% | 103 ms/batch | sparsity 10.0%
+[iterative] stage 1 epoch   8 | loss 0.0889 | test acc 93.49% | 103 ms/batch | sparsity 10.0%
+[iterative] stage 1 epoch   9 | loss 0.0774 | test acc 93.74% | 103 ms/batch | sparsity 10.0%
+[iterative] stage 1 epoch  10 | loss 0.0776 | test acc 93.79% | 104 ms/batch | sparsity 10.0%
+[iterative] stage 2 epoch   1 | loss 0.3933 | test acc 85.21% | 103 ms/batch | sparsity 20.0%
+[iterative] stage 2 epoch   2 | loss 0.3613 | test acc 86.85% | 103 ms/batch | sparsity 20.0%
+[iterative] stage 2 epoch   3 | loss 0.3501 | test acc 86.92% | 103 ms/batch | sparsity 20.0%
+[iterative] stage 2 epoch   4 | loss 0.1886 | test acc 93.01% | 103 ms/batch | sparsity 20.0%
+[iterative] stage 2 epoch   5 | loss 0.1450 | test acc 93.11% | 103 ms/batch | sparsity 20.0%
+[iterative] stage 2 epoch   6 | loss 0.1248 | test acc 92.63% | 103 ms/batch | sparsity 20.0%
+[iterative] stage 2 epoch   7 | loss 0.0922 | test acc 94.01% | 103 ms/batch | sparsity 20.0%
+[iterative] stage 2 epoch   8 | loss 0.0828 | test acc 93.90% | 103 ms/batch | sparsity 20.0%
+[iterative] stage 2 epoch   9 | loss 0.0724 | test acc 94.07% | 103 ms/batch | sparsity 20.0%
+[iterative] stage 2 epoch  10 | loss 0.0718 | test acc 94.16% | 103 ms/batch | sparsity 20.0%
+[iterative] stage 3 epoch   1 | loss 0.3678 | test acc 83.05% | 104 ms/batch | sparsity 30.0%
+[iterative] stage 3 epoch   2 | loss 0.3423 | test acc 86.71% | 103 ms/batch | sparsity 30.0%
+[iterative] stage 3 epoch   3 | loss 0.3374 | test acc 87.60% | 103 ms/batch | sparsity 30.0%
+[iterative] stage 3 epoch   4 | loss 0.1758 | test acc 92.84% | 103 ms/batch | sparsity 30.0%
+[iterative] stage 3 epoch   5 | loss 0.1335 | test acc 93.33% | 103 ms/batch | sparsity 30.0%
+[iterative] stage 3 epoch   6 | loss 0.1189 | test acc 93.32% | 103 ms/batch | sparsity 30.0%
+[iterative] stage 3 epoch   7 | loss 0.0863 | test acc 94.07% | 103 ms/batch | sparsity 30.0%
+[iterative] stage 3 epoch   8 | loss 0.0772 | test acc 94.10% | 103 ms/batch | sparsity 30.0%
+[iterative] stage 3 epoch   9 | loss 0.0719 | test acc 94.28% | 103 ms/batch | sparsity 30.0%
+[iterative] stage 3 epoch  10 | loss 0.0676 | test acc 94.25% | 104 ms/batch | sparsity 30.0%
+[iterative] stage 4 epoch   1 | loss 0.3555 | test acc 87.15% | 104 ms/batch | sparsity 40.0%
+[iterative] stage 4 epoch   2 | loss 0.3305 | test acc 86.18% | 103 ms/batch | sparsity 40.0%
+[iterative] stage 4 epoch   3 | loss 0.3323 | test acc 86.01% | 103 ms/batch | sparsity 40.0%
+[iterative] stage 4 epoch   4 | loss 0.1736 | test acc 92.98% | 103 ms/batch | sparsity 40.0%
+[iterative] stage 4 epoch   5 | loss 0.1288 | test acc 93.26% | 103 ms/batch | sparsity 40.0%
+[iterative] stage 4 epoch   6 | loss 0.1120 | test acc 93.31% | 103 ms/batch | sparsity 40.0%
+[iterative] stage 4 epoch   7 | loss 0.0835 | test acc 94.08% | 103 ms/batch | sparsity 40.0%
+[iterative] stage 4 epoch   8 | loss 0.0739 | test acc 94.17% | 103 ms/batch | sparsity 40.0%
+[iterative] stage 4 epoch   9 | loss 0.0680 | test acc 94.23% | 103 ms/batch | sparsity 40.0%
+[iterative] stage 4 epoch  10 | loss 0.0651 | test acc 94.38% | 103 ms/batch | sparsity 40.0%
+[iterative] stage 5 epoch   1 | loss 0.3466 | test acc 86.69% | 103 ms/batch | sparsity 50.0%
+[iterative] stage 5 epoch   2 | loss 0.3273 | test acc 88.50% | 103 ms/batch | sparsity 50.0%
+[iterative] stage 5 epoch   3 | loss 0.3200 | test acc 87.38% | 103 ms/batch | sparsity 50.0%
+[iterative] stage 5 epoch   4 | loss 0.1682 | test acc 93.04% | 103 ms/batch | sparsity 50.0%
+[iterative] stage 5 epoch   5 | loss 0.1254 | test acc 93.49% | 103 ms/batch | sparsity 50.0%
+[iterative] stage 5 epoch   6 | loss 0.1095 | test acc 93.01% | 103 ms/batch | sparsity 50.0%
+[iterative] stage 5 epoch   7 | loss 0.0799 | test acc 94.09% | 103 ms/batch | sparsity 50.0%
+[iterative] stage 5 epoch   8 | loss 0.0716 | test acc 94.12% | 103 ms/batch | sparsity 50.0%
+[iterative] stage 5 epoch   9 | loss 0.0658 | test acc 94.20% | 103 ms/batch | sparsity 50.0%
+[iterative] stage 5 epoch  10 | loss 0.0617 | test acc 94.24% | 103 ms/batch | sparsity 50.0%
+done. final test acc 94.24% | sparsity 50.0% | model: /kaggle/working/wrn/iterative_short/model.pt

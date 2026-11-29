@@ -1,0 +1,56 @@
+device cuda | WRN-16-8 | 11.0 M params | 17 prunable weights | mode oneshot
+Using downloaded and verified file: /kaggle/working/cifar10/cifar-10-python.tar.gz
+Extracting /kaggle/working/cifar10/cifar-10-python.tar.gz to /kaggle/working/cifar10
+Files already downloaded and verified
+dense checkpoint test acc: 93.90%
+[oneshot] stage 1 epoch   1 | loss 0.7119 | test acc 82.90% | 103 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch   2 | loss 0.4472 | test acc 86.58% | 103 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch   3 | loss 0.3987 | test acc 84.53% | 103 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch   4 | loss 0.3749 | test acc 86.80% | 103 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch   5 | loss 0.3582 | test acc 87.86% | 103 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch   6 | loss 0.3533 | test acc 82.66% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch   7 | loss 0.3443 | test acc 83.78% | 105 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch   8 | loss 0.3384 | test acc 88.24% | 105 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch   9 | loss 0.3319 | test acc 87.21% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  10 | loss 0.3319 | test acc 87.55% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  11 | loss 0.3272 | test acc 86.30% | 103 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  12 | loss 0.3312 | test acc 87.61% | 103 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  13 | loss 0.3313 | test acc 84.46% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  14 | loss 0.3293 | test acc 85.68% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  15 | loss 0.3275 | test acc 89.62% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  16 | loss 0.1725 | test acc 93.00% | 103 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  17 | loss 0.1323 | test acc 93.34% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  18 | loss 0.1197 | test acc 93.68% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  19 | loss 0.1054 | test acc 93.22% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  20 | loss 0.1006 | test acc 92.94% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  21 | loss 0.0940 | test acc 92.82% | 105 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  22 | loss 0.0898 | test acc 92.93% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  23 | loss 0.0881 | test acc 93.01% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  24 | loss 0.0857 | test acc 92.48% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  25 | loss 0.0848 | test acc 92.49% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  26 | loss 0.0850 | test acc 92.42% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  27 | loss 0.0891 | test acc 92.88% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  28 | loss 0.0860 | test acc 92.56% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  29 | loss 0.0889 | test acc 92.33% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  30 | loss 0.0884 | test acc 92.26% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  31 | loss 0.0482 | test acc 94.09% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  32 | loss 0.0347 | test acc 93.92% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  33 | loss 0.0305 | test acc 94.22% | 103 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  34 | loss 0.0269 | test acc 94.04% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  35 | loss 0.0242 | test acc 94.31% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  36 | loss 0.0229 | test acc 94.33% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  37 | loss 0.0214 | test acc 94.42% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  38 | loss 0.0193 | test acc 94.54% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  39 | loss 0.0193 | test acc 94.33% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  40 | loss 0.0179 | test acc 94.41% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  41 | loss 0.0165 | test acc 94.42% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  42 | loss 0.0149 | test acc 94.45% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  43 | loss 0.0157 | test acc 94.57% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  44 | loss 0.0150 | test acc 94.69% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  45 | loss 0.0141 | test acc 94.59% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  46 | loss 0.0141 | test acc 94.51% | 103 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  47 | loss 0.0141 | test acc 94.54% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  48 | loss 0.0143 | test acc 94.53% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  49 | loss 0.0139 | test acc 94.64% | 104 ms/batch | sparsity 0.0%
+[oneshot] stage 1 epoch  50 | loss 0.0135 | test acc 94.75% | 104 ms/batch | sparsity 0.0%
+done. final test acc 94.75% | sparsity 0.0% | model: /kaggle/working/wrn/dense_finetune_short/model.pt

@@ -1,0 +1,440 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{url}
+\usepackage{cite}
+\usepackage[hidelinks]{hyperref}
+
+% Marks text the team still has to fill in or confirm. Remove before submission.
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\lstset{basicstyle=\ttfamily\scriptsize, columns=fullflexible, keepspaces=true,
+        frame=single, framerule=0.3pt, xleftmargin=2pt, xrightmargin=2pt, breaklines=true}
+
+\begin{document}
+
+\title{Reproducing STen on a Laptop: Sparsity in PyTorch\\Beyond the Authors' Servers}
+
+\author{\IEEEauthorblockN{Berfin Emino\u{g}lu, Canan Ya\u{g}mur Savran, Nil\"ufer Irmak}
+\IEEEauthorblockA{Department of Computer Engineering, \.{I}zmir Institute of Technology, \.{I}zmir, T\"urkiye\\
+Advisor: Assoc.\ Prof.\ I\c{s}{\i}l \"Oz}}
+
+\maketitle
+
+\begin{abstract}
+STen~\cite{sten} is a PyTorch interface that separates sparse tensor layouts, operators and sparsifiers,
+and introduces the grouped $n$:$m$ ($n$:$m$:$g$) layout for fast CPU inference. We reproduced six of
+its nine experiments on a different platform: an 8-core laptop CPU (Ryzen~7 7840HS) and 6\,GB laptop
+GPUs, plus Kaggle GPUs for training. The quality and productivity results reproduce almost exactly:
+at 50\% sparsity the energy of every layout is within 0.004 of the paper except blocked pruning, and the
+lines-of-code counts are identical. Masked sparse training shows the same ordering of overheads, and a
+Wide ResNet pruned to 50\% stays within 0.51 points of an equally fine-tuned dense model.
+The performance claims are strongly platform-dependent: end-to-end BERT\textsubscript{BASE} inference
+is 1.30--2.39$\times$ faster than dense PyTorch (paper: 2.3--3.2$\times$), and on our CPU DeepSparse
+is about 2$\times$ faster than STen's kernel, the reverse of the paper. We also found that the
+$n$:$m$:$g$ multiplication reads its input transposed, that bias-free linear layers silently fall back
+to dense execution, and that the GPU $n$:$m$:$g$ conversion crashes under WSL2. All scripts, logs and
+results are public.\footnote{\url{https://github.com/yagmursavran/sten-reproduce}}
+\end{abstract}
+
+\section{Introduction}
+Sparsity reduces the compute and memory of neural networks, but using it in PyTorch is hard: dedicated
+engines such as DeepSparse~\cite{deepsparse} only support inference, while PyTorch's own sparse tensors
+support few formats and operators. STen~\cite{sten} addresses this with a programming model in which a
+\emph{layout} (how values are stored), an \emph{operator} and a \emph{sparsifier} (which values are
+removed) are independent, composable classes. A dispatcher runs a registered sparse implementation
+when one exists and otherwise falls back to dense PyTorch. The paper claims that (i)~existing
+sparsification methods take less than half the code in STen, (ii)~the new $n$:$m$:$g$ layout speeds
+up CPU inference of BERT\textsubscript{BASE} by up to 3.2$\times$ and is up to 3.9$\times$ faster
+than DeepSparse, and (iii)~$n$:$m$:$g$ keeps nearly as much weight magnitude as $n$:$m$ sparsity.
+
+Our goal was to check these claims on hardware that a student team actually has. We used the
+authors' code (commit \texttt{9110245}) without modification for all measurements, and kept every
+fix on a separate branch. Our contributions are:
+\begin{itemize}
+\item a reproduction of Fig.~12, Fig.~14 (1 GPU), Fig.~15a, Fig.~15b, Table~2 and Table~4 on a
+laptop platform, with the setup needed to make the code run today (Section~\ref{sec:method});
+\item a comparison of absolute values and of trends with the paper (Section~\ref{sec:results});
+\item two correctness issues in the $n$:$m$:$g$ inference path and one platform issue, with their
+impact on the paper's conclusions (Section~\ref{sec:bugs});
+\item a discussion of where the speed claims depend on the hardware and of what a user should check
+before using STen (Section~\ref{sec:discussion}).
+\end{itemize}
+
+\section{STen and the \texorpdfstring{$n$:$m$:$g$}{n:m:g} Layout}
+\textbf{Programming model.} A user wraps a model with a \texttt{SparsityBuilder}, names the weights or
+intermediate tensors to sparsify, and chooses a sparsifier and a layout for each. Weights become
+\texttt{SparseTensorWrapper} objects; PyTorch calls their \texttt{\_\_torch\_function\_\_}, and the
+dispatcher looks up an exact match of (operator, input layouts, output layout) in a table of
+registered implementations. There is no cost model: without a match, the inputs are converted with
+\texttt{to\_dense()} and the dense operator runs. For training, weights are kept as masked dense
+tensors and the mask is re-applied after every optimizer step.
+
+\textbf{$n$:$m$:$g$.} In $n$:$m$ sparsity at most $n$ of every $m$ consecutive values are nonzero.
+$n$:$m$:$g$ groups $g$ columns that share the same $n$:$m$ pattern and orders all $\binom{m}{n}$
+patterns in a fixed sequence (a \emph{chunk}). Because the pattern order is known, the CPU kernel is
+branchless: it broadcasts the stored values and uses fused multiply-adds on vector registers (AVX2 or
+AVX-512), with code generated by DaCe~\cite{dace}. A dense matrix is converted greedily: for each
+block and pattern the kept $L_1$ magnitude is computed, the pairs are sorted, and each block takes the
+best pattern whose quota of $g$ uses is not full.
+
+\section{Methodology}\label{sec:method}
+\subsection{Platforms}
+Table~\ref{tab:hw} compares the hardware of the original paper with ours. Three differences matter
+for the CPU results. (i)~We have 8 cores instead of 64 or 16, so absolute times are not comparable;
+we compare ratios (speedup, STen vs.\ DeepSparse) measured on the same machine. (ii)~Our total memory
+bandwidth is lower, but per core it is higher than on both server CPUs, so a memory-bound kernel
+should not be slower per core on our machine. (iii)~Zen~4 executes 512-bit AVX-512 instructions on
+256-bit data paths~\cite{amdinfo}, while the Xeon has two 512-bit FMA units~\cite{xeon6130}, so on our
+CPU AVX-512 is not expected to be faster than AVX2. The GPUs affect only the training experiments;
+they change the absolute step time but not which configuration is more expensive.
+
+\begin{table*}[t]
+\caption{Hardware used in the original paper and in our reproduction (theoretical peak memory bandwidth)}
+\label{tab:hw}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}lcc|c@{}}
+\toprule
+ & \multicolumn{2}{c|}{\textbf{Original paper}~\cite{sten}} & \textbf{Our reproduction} \\
+ & AMD EPYC 7742~\cite{epyc7742} & Intel Xeon Gold 6130~\cite{xeon6130} & AMD Ryzen 7 7840HS (laptop)~\cite{ryzen7840} \\
+\midrule
+Cores / threads & 64 / 128 & 16 / 32 & 8 / 16 \\
+Clock (base--boost) & 2.25--3.4\,GHz & 2.1--3.7\,GHz & 3.8--5.1\,GHz \\
+L3 cache & 256\,MB & 22\,MB & 16\,MB \\
+Memory & 8 channels DDR4-3200 & 6 channels DDR4-2666 & 2 channels DDR5-5600 \\
+Memory bandwidth (total / per core) & 204.8 / 3.2\,GB/s & 128 / 8.0\,GB/s & 89.6 / 11.2\,GB/s \\
+STen kernel used & AVX2 & AVX-512 (2 FMA units) & AVX2 and AVX-512 (2$\times$256-bit) \\
+\midrule
+GPUs (training) & \multicolumn{2}{c|}{RTX 3090 24\,GB; V100 16\,GB; 128$\times$ P100} & RTX 4050 / RTX 3050 Laptop 6\,GB; Kaggle T4 16\,GB \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Software environment}
+STen does not pin any dependency, and the newest versions fail. We chose each version from the error
+it fixes (Table~\ref{tab:sw}; ``--'' means the paper does not state it). Most of these choices only make
+the code run. Three can change performance: PyTorch sets the speed of the dense baseline and of the
+non-sparse parts of a model, while GCC and DaCe produce the $n$:$m$:$g$ kernel itself. They are
+therefore the first candidates when our speed results differ from the paper's. With this environment 20 of STen's 22 tests pass; the two failures are
+caused by a removed HuggingFace file and an unfinished \texttt{clone} implementation in the code.
+Our laptop runs Ubuntu~24.04 under WSL2. On Kaggle, whose Python~3.13 is too new for these versions,
+we create the same Python~3.10 environment with \texttt{uv}.
+
+\begin{table}[t]
+\caption{Software versions in the original paper and in our reproduction}
+\label{tab:sw}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lllp{0.33\columnwidth}l@{}}
+\toprule
+Package & Original & Ours & Why this version & Effect on results \\
+\midrule
+PyTorch & 1.12 & 2.4.1 & newer ones break the dense fallback & \textbf{dense baseline speed} \\
+GCC & 8.4.1 & 13 & Ubuntu 24.04 default & \textbf{kernel speed (possible)} \\
+DaCe & -- & 0.14.4 & 1.0+ breaks $n$:$m$:$g$ code generation & \textbf{kernel code (possible)} \\
+Python & -- & 3.10 & DaCe 0.14.4 needs Python $<$3.12 & none \\
+networkx & -- & 3.4.2 & 3.5+ fails inside DaCe 0.14 & none \\
+transformers & -- & 4.44.2 & 5.x needs PyTorch $\geq$2.6 & none (model loading) \\
+DeepSparse & 1.1.0 & 1.1.0 & same as the paper & none \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Measurement protocol}
+Latencies are medians (10 runs after 2 warm-up runs for BERT, 20 after 5 for the single GEMM). The
+CPU runs use 8 threads, one per physical core. Every speed measurement also compares the sparse
+output with a dense PyTorch model that holds the same pruned weights; this check revealed the bugs
+in Section~\ref{sec:bugs}. Memory pressure corrupted two of our early runs (an out-of-memory kill at
+7.3\,GB and GPU memory growth across configurations), so each configuration now runs in its own
+process. Most results of the original paper are given only as plots, without numbers. We read these values
+from the plots by eye; they are marked $\approx$ and are accurate to about $\pm$0.01 for energy and
+about $\pm$5\% for times.
+
+\subsection{Experiments not reproduced}
+Fig.~13 (re-training BERT\textsubscript{BASE} layer by layer) needs about 53{,}600 steps of 42\,s on
+three RTX 3090 GPUs for the 1:10:4 model, i.e.\ about 26 days. The weak-scaling study needs 128 GPU
+nodes. Table~3 (OPT with SparseGPT) fits only for OPT-2.7B on our GPUs and is left for future work.
+
+\section{Results}\label{sec:results}
+\subsection{Energy of sparsity layouts (Fig.~12)}
+Fig.~\ref{fig:energy} shows the fraction of $L_1$ magnitude kept in the layer-8 attention query
+weight of BERT\textsubscript{BASE}. Fig.~\ref{fig:energy}b divides each value by the unstructured
+one: $n$:$m$:$g$ with $g{=}16$ keeps 87--95\% of what unstructured pruning keeps ($n$:$m$: 89--95\%), blocked $8{\times}8$
+only 43--69\%. All seven sparsity levels keep the paper's ordering: unstructured
+$>$ $n$:$m$ $\approx$ $n$:$m$:$g$ ($g{=}16$) $>$ $g{=}4$ $>$ $g{=}1$ $>$ blocked. At 50\% our values are
+within 0.004 of the paper for all non-blocked layouts, because they use the authors' conversion code.
+Blocked pruning is 0.019--0.035 higher. The paper does not define it; we use square blocks scored by
+$L_1$ norm, which gives the highest energy possible for square blocks, so any other choice can only
+be equal or lower.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig12_energy.pdf}
+\caption{Energy (fraction of $L_1$ magnitude kept) of the BERT\textsubscript{BASE} layer-8 query weight.
+(a)~Original paper vs.\ our reproduction at 50\% sparsity. (b)~Our values at all levels, divided by
+the unstructured value so that the layouts can be told apart.}
+\label{fig:energy}
+\end{figure*}
+
+\subsection{Lines of code (Table~2)}
+Counting the authors' comparison files reproduces every number of Table~2 (e.g.\ RoSA 1326$\to$314,
+SpQR 297$\to$137). However, the numbers equal the \emph{raw} line counts including comments, while the
+caption says comments and imports are excluded. Counting code lines only gives reductions of
+50--75\% (RoSA 1076$\to$266), so the claim of a more than 2$\times$ reduction still holds.
+
+\subsection{Sparse GEMM vs.\ DeepSparse (Fig.~15a)}
+We timed the $768{\times}3072{\times}4096$ product of a BERT\textsubscript{BASE} feed-forward layer.
+Fig.~\ref{fig:spmm}a shows our times and Fig.~\ref{fig:spmm}b DeepSparse time divided by STen time, so values above 1 mean STen is faster.
+In the paper STen wins at every level (read from the figure: 1.3--1.6$\times$ on Intel and 1.6--4.1$\times$ on AMD; the text states up to 1.5$\times$ and 3.9$\times$). On our
+CPU DeepSparse is 1.6--2.2$\times$ faster, also when forced to AVX2 (\texttt{NM\_ARCH=avx2}). Our
+DeepSparse times are close to the paper's Intel times (17.2\,ms with the AVX-512 code DeepSparse selects vs.\ $\approx$13.5\,ms at 50\%) with half
+the cores, while our STen times are about 3$\times$ slower (31.0 vs.\ $\approx$10\,ms). The difference
+is therefore in STen's kernel on our machine. STen's AVX2 and AVX-512 kernels perform the same on our
+CPU (31.0 vs.\ 32.0\,ms at 50\%), consistent with Zen~4's 256-bit data paths. Dense PyTorch takes
+42--46\,ms.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig15a_spmm.pdf}
+\caption{One sparse GEMM ($768{\times}3072{\times}4096$). (a)~Our measured times. (b)~DeepSparse time
+divided by STen time; above 1 means STen is faster. Original paper values read from its Fig.~15a.}
+\label{fig:spmm}
+\end{figure*}
+
+\subsection{End-to-end BERT inference (Fig.~15b)}
+We converted the 72 encoder linear layers of BERT\textsubscript{BASE} to $n$:$m$:$g$ with $g{=}4$ (the
+paper does not state $g$; the authors' own BERT test uses 4) and ran a batch of $8{\times}512$ tokens.
+Fig.~\ref{fig:bert} shows that the speedup grows with sparsity as in the paper but stays
+0.8--1.0$\times$ lower at every level. Splitting the time with hooks explains why
+(Fig.~\ref{fig:bert}b): our dense PyTorch is faster (1.93 vs.\ 2.87\,s), and the non-linear part of the
+model is shorter than in the paper, but STen's linear layers take about twice as long. A faster
+baseline combined with a slower sparse kernel lowers the ratio. The non-linear part does not shrink
+with sparsity, so even with free linear layers the speedup could not exceed $1.93/0.42\approx4.6\times$.
+Two independent runs differ by at most 0.1$\times$. We did not reproduce the DeepSparse and TVM bars:
+TVM~0.10 can no longer be installed and newer TVM removed the Relay front end.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig15b_bert.pdf}
+\caption{BERT\textsubscript{BASE} inference, batch 8, sequence length 512. (a)~Speedup over dense
+PyTorch. (b)~Time per batch split into the sparse linear layers and everything else; left bar of
+each pair: original paper (read from its Fig.~15b), right bar: our run 1.}
+\label{fig:bert}
+\end{figure*}
+
+\subsection{Masked sparse training overhead (Fig.~14, 1 GPU)}
+We timed one AdamW step of BERT\textsubscript{BASE} (mini-batch 16, sequence length 128, which the
+paper does not state) for dense training, a fixed mask, and a mask recomputed every step
+(\emph{new}), each with unstructured 50\%, 3:6 and 3:6:8 sparsity (Fig.~\ref{fig:train}). As in the
+paper, all fixed masks cost the same (1.36--1.47$\times$; paper $\approx$1.75$\times$), and new masks
+are ordered 3:6 (2.09$\times$) $<$ 50\% (2.82$\times$) $<$ 3:6:8. The paper's 3:6:8 bar uses the GPU
+$n$:$m$:$g$ conversion, which crashes under WSL2 (Section~\ref{sec:bugs}); with the CPU conversion one
+step takes 229\,s, so this bar is not comparable. The paper registers custom forward and backward
+kernels for masked linear layers, while our masked layout uses the dense fallback, so the STen share
+of the bars is not directly comparable either.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig14_training.pdf}
+\caption{Time per training step of BERT\textsubscript{BASE} on an RTX 4050 Laptop GPU, our reproduction; ratios are relative to dense. The new 3:6:8 bar is cut: it uses the CPU conversion (229\,s per step).}
+\label{fig:train}
+\end{figure}
+
+\subsection{Pruning a Wide ResNet (Table~4)}
+We trained WRN-16-8 on CIFAR-10 for 200 epochs and fine-tuned it to 50\% sparsity with the three
+magnitude-pruning schedules, using STen's masked layout as in the authors' tests. The paper's code is
+not available, so the script follows its text. Because of time, the fine-tuning budget is shortened
+to about 50 epochs per method (one-shot 50, iterative $5{\times}10$, layer-wise $17{\times}3$; paper
+200, $5{\times}75$, $17{\times}30$), with learning rate 0.01 and batch size 16 (paper: 128). Our dense
+model reaches 93.90\% (paper 95.02\%); it was trained with batch size 16 instead of 512 because of
+GPU memory, and its residual shortcut is applied to the block input instead of the pre-activated
+input of the reference WRN~\cite{wrn,wrncode}, a deviation we found after training. A sparse step is
+3.7$\times$ slower than a dense step at batch size 16 (0.147 vs.\ 0.040\,s); the paper reports
+18\% at batch size 128, which suggests a fixed per-step overhead that small batches cannot hide.
+After one-shot pruning to 50\%, test accuracy first drops to 82.8\% and recovers when the learning
+rate decays (88.5\% after 15 epochs, 92.6\% after the first decay, 94.9\% at the end). The pruned
+model ends 0.98 points \emph{above} our dense model. To separate pruning from the extra training, we
+fine-tuned the dense model with exactly the one-shot schedule but without pruning (control run,
+sparsity 0): it reaches 94.75\%. The gain over 93.90\% therefore comes from the additional 50 epochs
+(our dense model, trained with batch 16, was not fully converged), and against this control the
+pruning methods change accuracy by $+$0.13 (one-shot), $-$0.51 (iterative) and $-$0.20 points
+(layer-wise). The paper shows a similar pattern
+(iterative and layer-wise above dense). Iterative pruning reaches 94.24\% and layer-wise 94.55\%. Unlike in the paper, iterative is the lowest of the three; with our budget it spends only its last 10 epochs at 50\% sparsity, while one-shot spends all 50 epochs there (the paper uses 75 epochs per stage). Layer-wise is the cheapest
+schedule (56\,ms per batch on average, because early stages prune only a few layers). With only 3
+epochs per layer, the learning-rate milestones at 30/60/80\% of a stage fall on consecutive epochs, so
+each layer gets one epoch each at $2\cdot10^{-3}$, $4\cdot10^{-4}$ and $8\cdot10^{-5}$; the initial
+learning rate of 0.01 is never used.
+
+\begin{table}[t]
+\caption{CIFAR-10 test accuracy (\%) of WRN-16-8 at 50\% sparsity}
+\label{tab:wrn}
+\centering
+\scriptsize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & Dense & One-shot & Iterative & Layer-wise \\
+\midrule
+Original paper & 95.02 & 94.84 & 95.14 & 95.10 \\
+Our reproduction (shortened) & 93.90 & 94.88 & 94.24 & 94.55 \\
+Ours, control: dense + one-shot schedule & 94.75 & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Summary: are the trends consistent?}
+Table~\ref{tab:trend} separates numerical agreement with the original paper from agreement in trend. Every trend the paper
+uses to support a conclusion holds on our platform except the comparison with DeepSparse.
+
+\begin{table}[t]
+\caption{Agreement of our reproduction with the original paper: values vs.\ trends}
+\label{tab:trend}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{0.43\columnwidth}cc@{}}
+\toprule
+Claim & Values & Trend \\
+\midrule
+Layout ordering by energy (Fig.~12) & yes ($\pm$0.004) & yes \\
+Code reduction $>$2$\times$ (Table~2) & identical & yes \\
+Speedup grows with sparsity (Fig.~15b) & no (0.8--1.0$\times$ lower) & yes \\
+Non-linear part bounds the speedup (Fig.~15b) & partly & yes \\
+STen faster than DeepSparse (Fig.~15a) & no & \textbf{no} \\
+Fixed mask cheap, new mask costly (Fig.~14) & close & yes \\
+Pruned WRN near dense accuracy (Table~4) & within 0.9 points & yes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Issues Found in the Code}\label{sec:bugs}
+\textbf{1) The $n$:$m$:$g$ product reads its input transposed.} A linear layer computes
+$y = xW^\top$; the kernel computes $W\cdot B$, so it must receive $B = x^\top$. The caller correctly
+passes \texttt{trans\_b=True} (\texttt{sten\_impls.py}, line 166), but line 53 overwrites it with
+\texttt{trans\_b = not dense.is\_contiguous()}, which is \texttt{False} for a contiguous input. On a
+square $64{\times}64$ input with 2:4:2 sparsity, STen differs from the correct result by 2.75 but from
+the result for $x^\top$ by $4.8\cdot10^{-7}$; in BERT the error is 4.8--11. We applied the fix
+\texttt{trans\_b = trans\_b and dense.is\_contiguous()} on a separate branch
+(\texttt{fix-trans-b}): the error drops to $3.6\cdot10^{-7}$ on the test and to at most
+$5.4\cdot10^{-4}$ in BERT, and the BERT speedups become 1.41, 2.20 and 2.23$\times$ at 50, 90 and 95\%
+(original code: 1.30, 2.06, 2.39$\times$), within our run-to-run variation; the linear layers are even
+10--17\% faster. \emph{Impact on the paper:} the speed results stand, because the same number of
+operations is executed. The accuracy results (Fig.~13, Tables~3--4) were obtained with masked dense
+training, which does not use this kernel, so they are most likely unaffected; the authors' experiment
+scripts are not public, so we cannot confirm this. STen's own $n$:$m$:$g$ test checks only that the
+code runs, not the values, which is why the bug went unnoticed. \emph{Impact on users:} a model
+deployed with this kernel returns wrong outputs.
+
+\textbf{2) Bias-free linear layers silently fall back.} The $n$:$m$:$g$ linear kernel is registered only
+for (dense input, $n$:$m$:$g$ weight, dense bias). Without a bias the dispatcher finds no match and
+runs dense PyTorch, with no warning in our runs. BERT has biases, so the paper is not affected, but
+many current models (e.g.\ LLaMA-style transformers) use bias-free linear layers and would get no
+speedup. We noticed it only because the output error was exactly zero; our GEMM benchmark therefore
+uses a zero bias.
+
+\textbf{3) The GPU $n$:$m$:$g$ conversion crashes under WSL2} with a segmentation fault inside the
+compiled CUDA code. The code uses CUDA managed memory, which WSL2 supports only partially; this is a
+hypothesis we have not verified.
+
+\section{Discussion}\label{sec:discussion}
+\textbf{Why the speed results depend on the platform.} The paper itself shows a large spread: STen
+is up to 4.1$\times$ faster than DeepSparse on the 64-core EPYC but only 1.5$\times$ on the 16-core
+Xeon. On our 8-core CPU the order is reversed. We have not isolated the cause. The thread count is not
+the cause: the generated kernel uses OpenMP, and a sweep of \texttt{OMP\_NUM\_THREADS} gives 43.9, 31.8
+and 26.5\,ms at 50\% for 4, 8 and 16 threads, so even with 16 threads STen stays 1.5$\times$ slower
+than DeepSparse on 8 cores. The sweep also shows weak scaling: doubling from 4 to 8 threads gives only
+1.38$\times$ (dense PyTorch: 1.46$\times$, so part of it is the laptop's lower clock with more active
+cores). Memory bandwidth alone is an unlikely cause: per core, our CPU has more bandwidth than both
+server CPUs (Table~\ref{tab:hw}). Remaining candidates are kernel parameters (tile sizes) tuned for
+the authors' machines and the compiler (GCC~13 vs.\ 8.4.1); a parameter sweep is our next step.
+
+\textbf{DeepSparse as a baseline.} DeepSparse was faster in our GEMM test and, in the paper's own
+Fig.~15b, also faster than STen for the whole BERT model. Its disadvantages are of a different kind:
+it is a closed-source, CPU-only inference engine that needs an ONNX export, cannot be used for
+training, and in this comparison uses unstructured sparsity, which keeps more energy but is harder to accelerate.
+It was also discontinued in June 2025~\cite{dsrepo}. STen instead stays inside PyTorch, supports
+training and custom layouts, and is open source, but its CPU kernel is only one of many components
+that decide end-to-end speed.
+
+\textbf{Using STen in a new project.} A user installs STen from source with the versions in
+Table~\ref{tab:sw} and marks the tensors to sparsify:
+\noindent\begin{minipage}{\columnwidth}
+\begin{lstlisting}[language=Python]
+sb = sten.SparsityBuilder()
+for name in linear_weight_names:
+    sb.set_weight(name, initial_sparsifier=sten.GroupedNMSparsifier(n=3, m=6, g=4),
+                  out_format=sten.GroupedNMTensor)
+sparse_model = sb.get_sparse_model(model)
+\end{lstlisting}
+\end{minipage}
+Our experience suggests three checks before relying on it: compare the sparse output with a dense
+model holding the same pruned weights, check that every layer has a registered implementation
+(bias-free layers, unsupported operators), and measure on the target CPU, since speedups do not
+transfer between machines. The kernels are FP32 and x86-only (no ARM, no GPU inference), and they
+do not combine sparsity with quantization, which current LLM deployments rely on.
+
+\textbf{Real-world use.} The model is useful beyond BERT: the layout and dispatcher are generic, the
+paper reports similar energy trends for ResNet-50, and Table~3 applies $n$:$m$:$g$ to OPT models. The
+cost is accuracy: in the paper, OPT-2.7B perplexity rises from 17.18 with 2:4 to 24.07 with 2:4:$g$, while
+the gap closes for OPT-30B (10.90 vs.\ 10.82). Energy is only a proxy; it predicts the ordering of layouts but not the final
+accuracy after fine-tuning.
+
+\textbf{Reproducibility.} The code ran after version pinning, but several values needed for an exact
+reproduction are not stated: $g$ in Fig.~15b, the sequence length in Fig.~14, the definition of
+blocked pruning, the fine-tuning learning rate in Table~4, and the scripts for Fig.~14--16 and
+Tables~3--4.
+
+\section{Use of AI Assistance}
+We used AI assistants at every stage of the project, approximately 90\% Claude, 5\% ChatGPT and
+5\% Gemini. They helped us understand the paper and the code, diagnose installation errors, write
+first versions of the benchmark, training and plotting scripts, set up the Kaggle runs, and draft
+and edit this report. We kept control throughout: we decided which experiments to run and how to
+shorten them, ran every measurement on our own machines, checked the outputs against the logs, and
+decided what to report. The assistants could not run anything on our hardware, and they made
+mistakes that we had to catch and correct, for example a wrong description of the GPU $n$:$m$:$g$
+conversion (it does not start from a random assignment), a wrong batch size quoted from the paper
+(512 instead of 128 for fine-tuning), a PyTorch version that Kaggle's Python could not install, and
+a benchmark script that did not log \texttt{OMP\_NUM\_THREADS}, which we later checked with a thread sweep.
+
+\section{Conclusion}
+STen's programming model and its $n$:$m$:$g$ layout reproduce well in terms of quality and
+productivity: energy, lines of code and the training-overhead ordering match the paper. The speed
+claims hold as trends but not as numbers, and the comparison with DeepSparse reverses on a laptop
+CPU. The transposed-input bug and the silent fallback show that sparse kernels need numerical tests,
+not only performance tests. The fix for the transposed input is one line and does not slow the kernel down.
+Next, we will explain the kernel slowdown with a kernel-parameter sweep and port the $n$:$m$:$g$
+kernel to ARM.
+
+\section*{Acknowledgment}
+We thank our advisor Assoc.\ Prof.\ I\c{s}{\i}l \"Oz for her guidance, and the STen authors for
+publishing their code and comparison files under an open license.
+
+\begin{thebibliography}{9}
+\bibitem{sten} A. Ivanov, N. Dryden, T. Ben-Nun, T. Schneider, S. Ashkboos, and T. Hoefler,
+``STen: Productive and efficient sparsity in PyTorch,'' \emph{ACM Trans. Archit. Code Optim.},
+vol.~23, no.~2, art.~74, Jun. 2026, doi: 10.1145/3815424.
+\bibitem{deepsparse} M. Kurtz \emph{et al.}, ``Inducing and exploiting activation sparsity for fast
+inference on deep neural networks,'' in \emph{Proc. ICML}, 2020.
+\bibitem{dsrepo} Neural Magic, ``DeepSparse: 2025 end of life announcement,'' GitHub repository (archived Jun. 2025),
+\url{https://github.com/neuralmagic/deepsparse}, accessed Nov. 2026.
+\bibitem{dace} T. Ben-Nun, J. de~Fine~Licht, A.~N. Ziogas, T. Schneider, and T. Hoefler, ``Stateful
+dataflow multigraphs: A data-centric model for performance portability on heterogeneous
+architectures,'' in \emph{Proc. SC}, 2019.
+\bibitem{epyc7742} AMD, ``AMD EPYC 7742 specifications,'' \url{https://www.amd.com/en/support/downloads/drivers.html/processors/epyc/epyc-7002-series/amd-epyc-7742.html}, accessed Nov. 2026.
+\bibitem{xeon6130} Intel, ``Intel Xeon Gold 6130 processor (22M cache, 2.10 GHz) specifications,''
+\url{https://www.intel.com/content/www/us/en/products/sku/120492/specifications.html}, accessed Nov. 2026.
+\bibitem{ryzen7840} TechPowerUp, ``AMD Ryzen 7 7840HS specifications,''
+\url{https://www.techpowerup.com/cpu-specs/ryzen-7-7840hs.c3033}, accessed Nov. 2026.
+\bibitem{amdinfo} AMD, ``Which AMD EPYC processor?'' (infographic; 4th Gen EPYC, Zen~4: AVX-512 with
+2$\times$256-bit data path), \url{https://www.amd.com/content/dam/amd/en/documents/partner-hub/epyc/which-amd-epyc-processor-infographic.pdf}, accessed Nov. 2026.
+\bibitem{wrn} S. Zagoruyko and N. Komodakis, ``Wide residual networks,'' in \emph{Proc. BMVC}, 2016.
+\bibitem{wrncode} S. Zagoruyko, ``wide-residual-networks,'' PyTorch implementation, \texttt{pytorch/resnet.py}, \url{https://github.com/szagoruyko/wide-residual-networks}, accessed Nov. 2026.
+\end{thebibliography}
+
+\end{document}
