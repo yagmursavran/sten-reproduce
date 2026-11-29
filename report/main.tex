@@ -409,8 +409,18 @@ productivity: energy, lines of code and the training-overhead ordering match the
 claims hold as trends but not as numbers, and the comparison with DeepSparse reverses on a laptop
 CPU. The transposed-input bug and the silent fallback show that sparse kernels need numerical tests,
 not only performance tests. The fix for the transposed input is one line and does not slow the kernel down.
-Next, we will explain the kernel slowdown with a kernel-parameter sweep and port the $n$:$m$:$g$
-kernel to ARM.
+
+
+\textbf{Future work.} Our next steps are to investigate the CPU kernel slowdown, to evaluate STen on
+models beyond BERT\textsubscript{BASE}, and to adapt it to graph neural networks. For the slowdown, we
+will sweep the generated kernel's parameters (tile sizes) and the compiler version on our CPU, to find
+out why the same kernel is about 3$\times$ slower than in the paper while DeepSparse is not. Beyond
+BERT, we will reproduce Table~3 with OPT-2.7B and SparseGPT, and test bias-free transformer layers
+after registering an $n$:$m$:$g$ kernel without bias, so that such models are not silently run in
+dense mode. For graph neural networks, whose adjacency matrices are sparse by nature, we will add a
+layout and an operator for sparse aggregation and check whether STen's dispatcher and masked training
+carry over. We also plan to port the $n$:$m$:$g$ kernel to ARM and to submit the two fixes to the
+STen repository.
 
 \section*{Artifact Availability}
 Everything needed to check or repeat our results is in our repository,
