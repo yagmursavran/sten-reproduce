@@ -411,6 +411,15 @@ not only performance tests. The fix for the transposed input is one line and doe
 Next, we will explain the kernel slowdown with a kernel-parameter sweep and port the $n$:$m$:$g$
 kernel to ARM.
 
+\section*{Artifact Availability}
+Everything needed to check or repeat our results is in our repository,
+\url{https://github.com/yagmursavran/sten-reproduce}: the benchmark and training scripts
+(\texttt{experiments/}), the Kaggle notebooks for Table~4 (\texttt{experiments/kaggle/}), all raw logs
+and CSV files (\texttt{results/}), our working notes with every setup problem and its fix
+(\texttt{notes/report\_notes.md}), and the sources of this report (\texttt{report/}). The original STen
+code is unchanged on \texttt{master}; the fix for the transposed input is on the branch
+\texttt{fix-trans-b}.
+
 \section*{Acknowledgment}
 We thank our advisor Assoc.\ Prof.\ I\c{s}{\i}l \"Oz for her guidance, and the STen authors for
 publishing their code and comparison files under an open license.
