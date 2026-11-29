@@ -21,7 +21,7 @@ E = lambda m: [float(r["energy"]) for s in lv for r in rows if r["method"] == m 
 methods = ["unstructured", "n:m", "n:m:g g=16", "n:m:g g=4", "n:m:g g=1", "blocked b=2", "blocked b=4", "blocked b=8"]
 labels = ["unstructured", "n:m", "n:m:g, g=16", "n:m:g, g=4", "n:m:g, g=1", "blocked 2x2", "blocked 4x4", "blocked 8x8"]
 paper50 = [0.80, 0.76, 0.75, 0.74, 0.72, 0.62, 0.56, 0.53]
-fig, (a, b) = plt.subplots(1, 2, figsize=(FULL, 2.35), gridspec_kw={"width_ratios": [1, 1.25]})
+fig, (a, b) = plt.subplots(1, 2, figsize=(FULL, 2.75), gridspec_kw={"width_ratios": [1, 1.25]})
 ys = list(range(len(methods)))[::-1]
 for y, m, l, p in zip(ys, methods, labels, paper50):
     o = E(m)[0]
@@ -32,15 +32,15 @@ for y, m, l, p in zip(ys, methods, labels, paper50):
     a.text(0.835, y, "\u00b10.000" if d == 0 else f"{d:+.3f}", va="center", fontsize=7, color="black" if abs(o - p) > 0.015 else DGREY,
            fontweight="bold" if abs(o - p) > 0.015 else "normal")
 a.set_yticks(ys); a.set_yticklabels(labels); a.set_xlim(0.5, 0.86); a.set_ylim(-0.7, 7.7)
-a.text(0.835, 7.55, "difference", fontsize=6.5, color=DGREY, va="bottom")
-a.set_xlabel("Energy at 50% sparsity (kept L1 / total L1)"); a.set_title("(a) Original paper vs. our reproduction at 50%", loc="left")
-a.legend(loc="center left", bbox_to_anchor=(0.0, 0.56), frameon=False); a.grid(axis="y", visible=False)
+a.text(0.835, 7.45, "ours \u2212 paper", fontsize=6.5, color=DGREY, va="bottom")
+a.set_xlabel("Energy at 50% sparsity (kept L1 / total L1)"); a.set_title("(a) Original paper vs. ours, 50% sparsity", loc="left", pad=12)
+a.legend(loc="upper center", bbox_to_anchor=(0.45, -0.27), ncol=2, frameon=False); a.grid(axis="y", visible=False)
 cols = ["#1f5fbf", "#5b8fd9", "#8fb3e6", "#b7cdee", "#e07b39", "#eba574", "#f3cba9"]
 base = E("unstructured")
 for m, l, c in zip(methods[1:], labels[1:], cols):
     b.plot(range(7), [v / u for v, u in zip(E(m), base)], "-o", color=c, ms=3, lw=1.3, label=l)
 b.set_xticks(range(7)); b.set_xticklabels(XT); b.set_ylim(0.4, 1.0)
-b.set_ylabel("Energy relative to unstructured"); b.set_title("(b) Our reproduction, all sparsity levels", loc="left")
+b.set_ylabel("Energy relative to unstructured"); b.set_title("(b) Ours, all sparsity levels", loc="left", pad=12)
 b.legend(loc="center left", bbox_to_anchor=(1.0, 0.5), frameon=False)
 fig.tight_layout(w_pad=2.5); fig.savefig(os.path.join(os.path.dirname(os.path.abspath(__file__)), "figures", "fig12_energy.pdf")); plt.close(fig)
 
@@ -50,23 +50,23 @@ intel = ([10.0, 8.0, 7.5, 7.0, 5.7, 3.7, 3.3], [13.5, 11.4, 10.3, 9.3, 7.7, 5.8,
 med = lambda f: [float(r["median_ms"]) for r in csv.DictReader(open(R + f))][1:]
 st2, st5 = med("fig15a_sten_avx2.csv"), med("fig15a_sten_avx512.csv")
 ds, ds2 = med("fig15a_deepsparse.csv"), med("fig15a_deepsparse_avx2.csv")
-fig, (a, b) = plt.subplots(1, 2, figsize=(FULL, 2.3))
+fig, (a, b) = plt.subplots(1, 2, figsize=(FULL, 2.85))
 a.plot(range(7), st2, "-o", color=BLUE, ms=3, lw=1.4, label="STen, AVX2 kernel")
 a.plot(range(7), st5, "--s", color=BLUE, ms=3, lw=1.0, mfc="white", label="STen, AVX-512 kernel")
 a.plot(range(7), ds, "-o", color=ORANGE, ms=3, lw=1.4, label="DeepSparse, own choice (AVX-512)")
 a.plot(range(7), ds2, "--s", color=ORANGE, ms=3, lw=1.0, mfc="white", label="DeepSparse, forced AVX2")
-a.set_ylim(0, 56); a.set_xticks(range(7)); a.set_xticklabels(LV); a.set_xlabel("Sparsity [%]"); a.set_ylabel("Time [ms]")
+a.set_ylim(0, 36); a.set_xticks(range(7)); a.set_xticklabels(LV); a.set_xlabel("Sparsity [%]"); a.set_ylabel("Time [ms]")
 a.set_title("(a) Our reproduction: time per GEMM (lower is better)", loc="left")
-a.legend(frameon=False, loc="upper center", ncol=2, columnspacing=1.0)
-a.text(0.1, 1.5, "dense PyTorch: 42-46 ms", fontsize=6.5, color=DGREY)
+a.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=2, columnspacing=1.0)
+a.text(6.0, 33.5, "dense PyTorch: 42\u201346 ms (off scale)", fontsize=6.5, color=DGREY, ha="right")
 b.plot(range(7), [d / s for s, d in zip(*amd)], "--o", color=GREY, ms=3, lw=1.2, label=ORIG + ", EPYC 7742 (64 cores)")
 b.plot(range(7), [d / s for s, d in zip(*intel)], ":s", color=GREY, ms=3, lw=1.2, label=ORIG + ", Xeon Gold 6130 (16 cores)")
 b.plot(range(7), [d / s for s, d in zip(st2, ds2)], "-o", color=BLUE, ms=3, lw=1.6, label=OURS + ", Ryzen 7 7840HS (8 cores)")
-b.axhline(1, color=DGREY, lw=0.8, ls="-"); b.text(3.0, 1.06, "equal speed", fontsize=6.5, color=DGREY, ha="center")
-b.text(3.0, 0.15, "below 1: DeepSparse faster", fontsize=6.5, color=ORANGE, ha="center"); b.text(3.0, 2.1, "above 1: STen faster", fontsize=6.5, color=DGREY, ha="center")
+b.axhline(1, color=DGREY, lw=0.8, ls="-"); b.text(6.3, 1.06, "equal speed", fontsize=6.5, color=DGREY, ha="right")
+b.text(3.0, 0.15, "below 1: DeepSparse faster", fontsize=6.5, color=ORANGE, ha="center"); b.text(2.0, 3.6, "above 1: STen faster", fontsize=6.5, color=DGREY, ha="center")
 b.set_ylim(0, 4.5); b.set_xticks(range(7)); b.set_xticklabels(LV); b.set_xlabel("Sparsity [%]"); b.set_ylabel("DeepSparse time / STen time")
-b.set_title("(b) Who is faster? (original paper read from plot)", loc="left")
-b.legend(frameon=False, loc="upper left")
+b.set_title("(b) Who is faster? (paper values read from its plot)", loc="left")
+b.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=1)
 fig.tight_layout(w_pad=2.5); fig.savefig(os.path.join(os.path.dirname(os.path.abspath(__file__)), "figures", "fig15a_spmm.pdf")); plt.close(fig)
 print("ratio ours", [round(d / s, 2) for s, d in zip(st2, ds2)])
 
@@ -76,7 +76,7 @@ r1 = [r for r in csv.DictReader(open(R + "bert_base_run1.csv"))]
 r2 = [r for r in csv.DictReader(open(R + "bert_base_run2_merged.csv"))]
 s1 = [float(r["speedup"]) for r in r1 if r["format"] != "dense"]; s2 = [float(r["speedup"]) for r in r2 if r["format"] != "dense"]
 ours = [(x + y) / 2 for x, y in zip(s1, s2)]
-fig, (a, b) = plt.subplots(1, 2, figsize=(FULL, 2.35), gridspec_kw={"width_ratios": [1.15, 1]})
+fig, (a, b) = plt.subplots(1, 2, figsize=(FULL, 2.85), gridspec_kw={"width_ratios": [1.15, 1]})
 a.plot(range(7), paper, "--o", color=GREY, ms=3.5, lw=1.3, label=ORIG + " (read from plot)")
 a.errorbar(range(7), ours, yerr=[[o - min(x, y) for o, x, y in zip(ours, s1, s2)], [max(x, y) - o for o, x, y in zip(ours, s1, s2)]],
            fmt="-o", color=BLUE, ms=3.5, lw=1.6, capsize=2, label=OURS + " (mean of 2 runs)")
@@ -87,7 +87,7 @@ a.axhline(1, color=DGREY, lw=0.8); a.text(0.0, 0.8, "1x = dense PyTorch", fontsi
 a.set_ylim(0, 3.7); a.set_xticks(range(7)); a.set_xticklabels([f"{x}\n{y}:4" for x, y in zip(LV, NM)])
 a.set_xlabel("Sparsity [%] and n:m:g format"); a.set_ylabel("Speedup over dense PyTorch")
 a.set_title("(a) End-to-end speedup", loc="left")
-a.legend(frameon=False, loc="lower right")
+a.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.3), ncol=2)
 get = lambda rows, f, k: next(float(r[k]) for r in rows if r["format"] == f)
 cases = [("dense", "dense"), ("50%", "3:6:4"), ("90%", "1:10:4"), ("95%", "1:20:4")]
 paper_lin = {"dense": None, "3:6:4": 0.51, "1:10:4": 0.22, "1:20:4": 0.17}
@@ -100,10 +100,10 @@ for i, (lab, f) in enumerate(cases):
         b.bar(i - w / 2, paper_lin[f], w, color=DGREY); b.bar(i - w / 2, 0.73, w, bottom=paper_lin[f], color="#cfcfcf")
     else:
         b.bar(i - w / 2, 2.87, w, color="#cfcfcf", hatch="///", edgecolor="white", lw=0)
-b.set_xticks(range(4)); b.set_xticklabels([f"{l}\n(left: orig., right: ours)" if l == "dense" else l for l, _ in cases])
-b.set_ylabel("Time per batch [s]"); b.set_title("(b) Time split (grey: original paper, blue: ours)", loc="left")
-b.legend(frameon=False, loc="upper right")
-b.text(-0.18, 2.95, "2.87 s", fontsize=6.3, color=DGREY, ha="center"); b.set_ylim(0, 3.3)
+b.set_xticks(range(4)); b.set_xticklabels([l for l, _ in cases])
+b.set_ylabel("Time per batch [s]"); b.set_title("(b) Time split (left bar: paper, right bar: ours)", loc="left")
+b.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.3), ncol=2)
+b.text(-0.18, 2.93, "2.87 s", fontsize=6.3, color=DGREY, ha="center", va="bottom"); b.set_ylim(0, 3.4)
 fig.tight_layout(w_pad=2.5); fig.savefig(os.path.join(os.path.dirname(os.path.abspath(__file__)), "figures", "fig15b_bert.pdf")); plt.close(fig)
 
 # ---------- Fig. 14 ----------
@@ -111,7 +111,7 @@ rows = list(csv.DictReader(open(R + "fig14/merged.csv")))
 lab = [r["config"].replace("-", " ") for r in rows]
 pt, stn, sp, step = ([float(r[k]) for r in rows] for k in ("pytorch_s", "sten_s", "sparsification_s", "step_s"))
 cap = 1.6
-fig, ax = plt.subplots(figsize=(COL, 2.3))
+fig, ax = plt.subplots(figsize=(COL, 2.6))
 for i in range(len(rows)):
     ax.bar(i, pt[i], color="#bdbdbd", label="PyTorch (normal training)" if i == 0 else None)
     ax.bar(i, stn[i], bottom=pt[i], color=BLUE, label="STen overhead" if i == 0 else None)
@@ -119,7 +119,7 @@ for i in range(len(rows)):
     ax.bar(i, s, bottom=pt[i] + stn[i], color=ORANGE, label="mask computation" if i == 0 else None)
     ax.text(i, min(step[i], cap) + 0.03, f"{step[i]:.0f} s" if step[i] > cap else f"{step[i]/step[0]:.2f}x", ha="center", fontsize=6.5)
 ax.set_xticks(range(len(rows))); ax.set_xticklabels(lab, rotation=30, ha="right")
-ax.set_ylim(0, cap + 0.15); ax.set_ylabel("Time per step [s]")
-ax.legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3, fontsize=6.3, handlelength=1, columnspacing=0.8)
+ax.set_ylim(0, cap + 0.25); ax.set_ylabel("Time per step [s]")
+ax.legend(frameon=False, loc="upper left", ncol=1, fontsize=6.3, handlelength=1)
 ax.plot([5.6, 6.4], [cap - 0.12, cap - 0.06], color="white", lw=3)
 fig.tight_layout(); fig.savefig(os.path.join(os.path.dirname(os.path.abspath(__file__)), "figures", "fig14_training.pdf")); plt.close(fig)
