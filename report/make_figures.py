@@ -97,12 +97,16 @@ for i, (lab, f) in enumerate(cases):
     b.bar(i + w / 2, lin, w, color=BLUE, label="linear layers (sparse)" if i == 0 else None)
     b.bar(i + w / 2, oth, w, bottom=lin, color="#a9c4ec", label="everything else" if i == 0 else None)
     if paper_lin[f] is not None:
-        b.bar(i - w / 2, paper_lin[f], w, color=DGREY); b.bar(i - w / 2, 0.73, w, bottom=paper_lin[f], color="#cfcfcf")
+        b.bar(i - w / 2, paper_lin[f], w, color=DGREY, label="paper: linear layers" if i == 1 else None)
+        b.bar(i - w / 2, 0.73, w, bottom=paper_lin[f], color="#cfcfcf", label="paper: everything else" if i == 1 else None)
     else:
-        b.bar(i - w / 2, 2.87, w, color="#cfcfcf", hatch="///", edgecolor="white", lw=0)
+        b.bar(i - w / 2, 2.87, w, color="#cfcfcf", hatch="///", edgecolor="white", lw=0, label="paper: dense (no split given)")
 b.set_xticks(range(4)); b.set_xticklabels([l for l, _ in cases])
 b.set_ylabel("Time per batch [s]"); b.set_title("(b) Time split (left bar: paper, right bar: ours)", loc="left")
-b.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.3), ncol=2)
+hs, ls = b.get_legend_handles_labels()
+order = [ls.index(x) for x in ("linear layers (sparse)", "everything else", "paper: linear layers", "paper: everything else", "paper: dense (no split given)")]
+b.legend([hs[k] for k in order], ["ours: linear layers", "ours: everything else", "paper: linear layers", "paper: everything else", "paper: dense (no split given)"],
+         frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2, fontsize=6.5)
 b.text(-0.18, 2.93, "2.87 s", fontsize=6.3, color=DGREY, ha="center", va="bottom"); b.set_ylim(0, 3.4)
 fig.tight_layout(w_pad=2.5); fig.savefig(os.path.join(os.path.dirname(os.path.abspath(__file__)), "figures", "fig15b_bert.pdf")); plt.close(fig)
 
@@ -116,10 +120,14 @@ for i in range(len(rows)):
     ax.bar(i, pt[i], color="#bdbdbd", label="PyTorch (normal training)" if i == 0 else None)
     ax.bar(i, stn[i], bottom=pt[i], color=BLUE, label="STen overhead" if i == 0 else None)
     s = min(sp[i], cap - pt[i] - stn[i])
-    ax.bar(i, s, bottom=pt[i] + stn[i], color=ORANGE, label="mask computation" if i == 0 else None)
-    ax.text(i, min(step[i], cap) + 0.03, f"{step[i]:.0f} s" if step[i] > cap else f"{step[i]/step[0]:.2f}x", ha="center", fontsize=6.5)
+    ax.bar(i, s, bottom=pt[i] + stn[i], color=ORANGE, label="mask computation" if i == 0 else None,
+           hatch="////" if sp[i] > s else None, edgecolor="white" if sp[i] > s else None, lw=0)
+    if step[i] > cap:
+        ax.text(i + 0.45, cap + 0.03, f"{step[i]:.0f} s per step\n(mask {sp[i]:.0f} s, bar cut)", ha="right", fontsize=6.3)
+    else:
+        ax.text(i, step[i] + 0.03, f"{step[i]/step[0]:.2f}x", ha="center", fontsize=6.5)
 ax.set_xticks(range(len(rows))); ax.set_xticklabels(lab, rotation=30, ha="right")
 ax.set_ylim(0, cap + 0.25); ax.set_ylabel("Time per step [s]")
 ax.legend(frameon=False, loc="upper left", ncol=1, fontsize=6.3, handlelength=1)
-ax.plot([5.6, 6.4], [cap - 0.12, cap - 0.06], color="white", lw=3)
+
 fig.tight_layout(); fig.savefig(os.path.join(os.path.dirname(os.path.abspath(__file__)), "figures", "fig14_training.pdf")); plt.close(fig)

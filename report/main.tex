@@ -99,9 +99,10 @@ they change the absolute step time but not which configuration is more expensive
 \centering
 \footnotesize
 \setlength{\tabcolsep}{6pt}
-\begin{tabular}{@{}lcc|c@{}}
+\begin{tabular}{@{}lccc@{}}
 \toprule
- & \multicolumn{2}{c|}{\textbf{Original paper}~\cite{sten}} & \textbf{Our reproduction} \\
+ & \multicolumn{2}{c}{\textbf{Original paper}~\cite{sten}} & \textbf{Our reproduction} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-4}
  & AMD EPYC 7742~\cite{epyc7742} & Intel Xeon Gold 6130~\cite{xeon6130} & AMD Ryzen 7 7840HS (laptop)~\cite{ryzen7840} \\
 \midrule
 Cores / threads & 64 / 128 & 16 / 32 & 8 / 16 \\
@@ -111,7 +112,7 @@ Memory & 8 channels DDR4-3200 & 6 channels DDR4-2666 & 2 channels DDR5-5600 \\
 Memory bandwidth (total / per core) & 204.8 / 3.2\,GB/s & 128 / 8.0\,GB/s & 89.6 / 11.2\,GB/s \\
 STen kernel used & AVX2 & AVX-512 (2 FMA units) & AVX2 and AVX-512 (2$\times$256-bit) \\
 \midrule
-GPUs (training) & \multicolumn{2}{c|}{RTX 3090 24\,GB; V100 16\,GB; 128$\times$ P100} & RTX 4050 / RTX 3050 Laptop 6\,GB; Kaggle T4 16\,GB \\
+GPUs (training) & \multicolumn{2}{c}{RTX 3090 24\,GB; V100 16\,GB; 128$\times$ P100} & RTX 4050/3050 (6\,GB); Kaggle T4 (16\,GB) \\
 \bottomrule
 \end{tabular}
 \end{table*}
